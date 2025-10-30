@@ -1,0 +1,300 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>PurposePulse — Find a reason to move forward</title>
+  <meta name="description" content="A static, offline-capable single-file app to help students find short-term purpose, set micro-goals, and access crisis support."/>
+  <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
+  <style>
+    :root{--bg:#0b1220;--card:#0f1724;--accent:#06b6d4;--muted:#9ca3af;--glass:rgba(255,255,255,0.03)}
+    *{box-sizing:border-box}
+    body{margin:0;font-family:Inter,system-ui,Roboto,-apple-system,Segoe UI,Arial;color:#e6eef6;background:linear-gradient(180deg,#061022 0%,#071826 100%);padding:18px}
+    .wrap{max-width:980px;margin:0 auto}
+    header{display:flex;gap:12px;align-items:center}
+    h1{font-size:20px;margin:0}
+    .card{background:linear-gradient(180deg,var(--card),#081226);padding:16px;border-radius:12px;box-shadow:0 8px 30px rgba(1,6,18,0.6)}
+    .grid{display:grid;grid-template-columns:1fr 340px;gap:16px;margin-top:16px}
+    input,select,textarea{width:100%;padding:10px;margin-top:8px;border-radius:8px;border:1px solid rgba(255,255,255,0.06);background:transparent;color:inherit}
+    label{font-size:13px;color:var(--muted)}
+    .btn{background:linear-gradient(90deg,var(--accent),#3b82f6);border:none;padding:10px 12px;border-radius:10px;color:#042;cursor:pointer}
+    .muted{color:var(--muted);font-size:13px}
+    .result{margin-top:12px}
+    .danger{background:rgba(255,80,80,0.08);padding:10px;border-radius:8px}
+    .ok{background:rgba(6,182,212,0.06);padding:10px;border-radius:8px}
+    footer{margin-top:18px;color:var(--muted);font-size:13px}
+    @media(max-width:900px){.grid{grid-template-columns:1fr}.side{order:2}}
+    .langToggle{background:transparent;border:1px solid rgba(255,255,255,0.06);padding:6px 8px;border-radius:8px;color:var(--muted);cursor:pointer}
+    .testimonial{background:linear-gradient(90deg, rgba(6,182,212,0.06), rgba(59,130,246,0.03));padding:10px;border-radius:8px;margin-top:10px}
+    .modal{position:fixed;left:0;top:0;width:100%;height:100%;background:rgba(2,6,23,0.7);display:flex;align-items:center;justify-content:center;z-index:40}
+    .modalCard{background:#071226;padding:18px;border-radius:12px;max-width:520px;width:94%}
+    .small{font-size:13px;color:var(--muted)}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div style="width:44px;height:44px;border-radius:10px;background:linear-gradient(90deg,#06b6d4,#3b82f6);display:flex;align-items:center;justify-content:center;font-weight:700;color:#012">PP</div>
+      <div>
+        <h1 id="appTitle">PurposePulse — Short-term purpose & motivation for students</h1>
+        <div class="muted" id="appDesc">Enter subjects, marks, and interests. Get personalized next steps, micro-goals, and safety help.</div>
+      </div>
+      <div style="margin-left:auto;display:flex;gap:8px;align-items:center">
+        <button class="langToggle" onclick="setLang('en')">English</button>
+        <button class="langToggle" onclick="setLang('hi')">हिन्दी</button>
+      </div>
+    </header>
+
+    <div class="grid">
+      <main>
+        <section class="card">
+          <h3 id="inputsTitle">Tell me about your subjects & marks</h3>
+          <div id="subjectsContainer"></div>
+          <button class="btn" onclick="addSubject()" style="margin-top:10px">+ Add subject</button>
+
+          <h3 style="margin-top:14px" id="interestsTitle">Your interests / things you enjoy</h3>
+          <label class="muted" id="interestsLabel">Write up to 5 things (e.g., drawing, football, coding, music)</label>
+          <input id="interestsInput" placeholder="comma separated" />
+
+          <h3 style="margin-top:14px" id="feelingTitle">How are you feeling right now?</h3>
+          <select id="moodSelect">
+            <option value="neutral">Okay</option>
+            <option value="sad">Sad / low</option>
+            <option value="anxious">Anxious / worried</option>
+            <option value="hopeless">Hopeless / thinking bad things</option>
+          </select>
+
+          <div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap">
+            <button class="btn" onclick="analyze()" id="analyzeBtn">Get my purpose plan</button>
+            <button class="btn" onclick="resetDemo()" id="resetBtn">Reset</button>
+            <button class="btn" onclick="openEmergencyModal()" style="background:linear-gradient(90deg,#ff7a7a,#ffb1b1)">Emergency / I need help now</button>
+          </div>
+<!-- 🎧 Motivational Songs Section -->
+<section class="card" style="background-color: #0b132b; color: #fff; border-radius: 15px; padding: 20px; box-shadow: 0 4px 10px rgba(0,0,0,0.4);">
+  <h3>🎧 Motivational Songs</h3>
+  <p style="color:#b0b0b0;">Feeling low? Click below to play a random motivational song on YouTube!</p>
+  
+  <button onclick="playRandomSong()" 
+          style="background-color:#2563eb; color:white; border:none; padding:10px 18px; border-radius:8px; cursor:pointer;">
+    Play Random Song
+  </button>
+</section>
+
+<script>
+// 🎵 Your motivational songs (YouTube links)
+const songs = [
+  "https://www.youtube.com/watch?v=G5knFtrWaR4",
+  "https://www.youtube.com/watch?v=4hWstfG5huA",
+  "https://www.youtube.com/watch?v=b_b9c2ewvaM",
+  "https://www.youtube.com/watch?v=xHHlzSpELkA",
+  "https://www.youtube.com/watch?v=9yuNuODyRK0",
+  "https://www.youtube.com/watch?v=gzbNPdOXUMk",
+  "https://www.youtube.com/watch?v=ARTtZQWKlU4",
+  "https://www.youtube.com/watch?v=4SDcIkIpTbo",
+  "https://www.youtube.com/watch?v=-1CwZ-U7UEs"
+];
+
+function playRandomSong() {
+  const random = songs[Math.floor(Math.random() * songs.length)];
+  window.open(random, "_blank"); // open directly on YouTube
+}
+</script>
+
+
+          <div id="analysis" class="result"></div>
+
+        
+
+        <section class="card" style="margin-top:12px">
+          <h3 id="quickMot">Quick motivations</h3>
+          <div id="motivations"></div>
+        </section>
+      </main>
+
+      <aside class="side">
+        <div class="card">
+          <h4 id="immediateHelp">Immediate help</h4>
+          <div class="muted" style="margin-bottom:8px" id="helpText">If you're thinking about harming yourself, contact your local emergency number now. Below are resources you can contact for support.</div>
+          <div id="helplinesList" class="muted"></div>
+          <div style="margin-top:10px;display:flex;gap:8px;flex-direction:column">
+            <button class="btn" onclick="downloadPlanPDF()" id="downloadPdfBtn">Download printable plan (PDF)</button>
+            <button class="btn" onclick="shareWithAdult()" id="shareBtn">Share plan with a trusted adult (email)</button>
+          </div>
+        </div>
+
+        <div class="card" style="margin-top:12px">
+          <h4 id="howHelps">How this helps</h4>
+          <ol class="muted" style="padding-left:16px">
+            <li id="help1">Focus on short, achievable micro-goals</li>
+            <li id="help2">Turn marks into learning targets (not identity)</li>
+            <li id="help3">Use interests to build skills that feel rewarding</li>
+          </ol>
+        </div>
+      </aside>
+    </div>
+
+    <footer id="footerText">Built for hope. This prototype provides supportive suggestions — it's not a replacement for professional help.</footer>
+  </div>
+
+  <!-- Emergency modal (hidden by default) -->
+  <div id="emModal" class="modal" style="display:none">
+    <div class="modalCard">
+      <h3 style="margin:0">You are not alone</h3>
+      <div class="small" style="margin-top:8px">If you are thinking of harming yourself, choose one of the options below now. If it's an immediate danger, call your local emergency number first.</div>
+      <div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap">
+        <button class="btn" onclick="callHelpline()">Call nearest helpline</button>
+        <button class="btn" onclick="shareWithAdult()">Share plan with adult</button>
+        <button class="btn" onclick="openLiveChat()">Open volunteer chat (demo)</button>
+      </div>
+      <div style="margin-top:10px" class="small">If you prefer, download the plan and show it to a trusted person.</div>
+      <div style="text-align:right;margin-top:12px"><button class="btn" onclick="closeEmergencyModal()">Close</button></div>
+    </div>
+  </div>
+
+  <script>
+    // i18n
+    const i18n = {
+      en: {title:'PurposePulse — Short-term purpose & motivation for students', desc:'Enter subjects, marks, and interests. Get personalized next steps, micro-goals, and safety help.', inputsTitle:'Tell me about your subjects & marks', interestsTitle:'Your interests / things you enjoy', interestsLabel:'Write up to 5 things (e.g., drawing, football, coding, music)', feelingTitle:'How are you feeling right now?', analyzeBtn:'Get my purpose plan', resetBtn:'Reset', quickMot:'Quick motivations', immediateHelp:'Immediate help', helpText:"If you're thinking about harming yourself, contact your local emergency number now. Below are resources you can contact for support.", downloadPdf:'Download printable plan (PDF)', shareBtn:'Share plan with a trusted adult (email)'
+      },
+      hi: {title:'PurposePulse — bacchon ke liye hausla aur chhote lakshya', desc:'Apne subject, marks aur interest batao. Milega chhota plan, micro-goals aur madad ke resources.', inputsTitle:'Apne subject aur marks batao', interestsTitle:'Aapko kya pasand hai', interestsLabel:'5 cheezen likho (e.g., drawing, football, coding, music)', feelingTitle:'Aaj kaisa mehsoos kar rahe ho?', analyzeBtn:'Mera plan batao', resetBtn:'Reset', quickMot:'Turanth hausla', immediateHelp:'Turant madad', helpText:'Agar aap khud ko nuksan pahunchane ka soch rahe ho, turant apne local emergency number par call karein. Neeche kuch helpline di gayi hain.', downloadPdf:'Plan download karein (PDF)', shareBtn:'Plan share karein (email)'}
+    }
+    function setLang(l){const s=i18n[l]||i18n.en;document.getElementById('appTitle').textContent=s.title;document.getElementById('appDesc').textContent=s.desc;document.getElementById('inputsTitle').textContent=s.inputsTitle;document.getElementById('interestsTitle').textContent=s.interestsTitle;document.getElementById('interestsLabel').textContent=s.interestsLabel;document.getElementById('feelingTitle').textContent=s.feelingTitle;document.getElementById('analyzeBtn').textContent=s.analyzeBtn;document.getElementById('resetBtn').textContent=s.resetBtn;document.getElementById('quickMot').textContent=s.quickMot;document.getElementById('immediateHelp').textContent=s.immediateHelp;document.getElementById('helpText').textContent=s.helpText;document.getElementById('downloadPdfBtn').textContent=s.downloadPdf;document.getElementById('shareBtn').textContent=s.shareBtn}
+
+    // Subjects UI
+    function addSubject(name='', expected='', scored=''){
+      const container=document.getElementById('subjectsContainer');
+      const row=document.createElement('div'); row.style.marginTop='8px';
+      row.innerHTML = `\n        <label class='muted'>Subject</label>\n        <input placeholder='Subject name' data-sub='name' value='${escapeHtml(name)}'>\n        <div style='display:flex;gap:8px;margin-top:6px'>\n          <div style='flex:1'><label class='muted'>Expected marks</label><input data-sub='expected' placeholder='e.g., 75' value='${escapeHtml(expected)}'></div>\n          <div style='flex:1'><label class='muted'>Scored marks</label><input data-sub='scored' placeholder='e.g., 40' value='${escapeHtml(scored)}'></div>\n        </div>\n        <button style='margin-top:6px' class='btn' onclick='this.parentNode.remove();'>Remove</button>\n      `
+      container.appendChild(row)
+    }
+    function escapeHtml(s){return (s+'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')}
+    addSubject('Math','65','40'); addSubject('Science','60','35'); addSubject('English','70','55')
+
+    function analyze(){
+      const subs=[]; document.querySelectorAll('#subjectsContainer > div').forEach(div=>{const name=div.querySelector("[data-sub='name']").value.trim()||'Unnamed';const expected=parseFloat(div.querySelector("[data-sub='expected']").value)||0;const scored=parseFloat(div.querySelector("[data-sub='scored']").value)||0;subs.push({name,expected,scored})})
+      const interests=(document.getElementById('interestsInput').value||'').split(',').map(s=>s.trim()).filter(Boolean)
+      const mood=document.getElementById('moodSelect').value
+      const analysis=generatePlan(subs,interests,mood)
+      renderAnalysis(analysis)
+      generateMotivations()
+      if(analysis.highRisk) openEmergencyModal()
+    }
+
+    function generatePlan(subjects, interests, mood){
+      const totalGap=subjects.reduce((s,sub)=>s+Math.max(0,sub.expected-sub.scored),0)
+      const highRisk = mood==='hopeless' || totalGap > (subjects.length*25)
+      const strengths = subjects.filter(s=> (s.scored>=s.expected*0.9) || s.scored>=60 ).map(s=>s.name)
+      const micro = subjects.map(s=>{const gap=Math.max(0,s.expected-s.scored);const steps=[];if(gap<=0) steps.push('Keep practising 20 min/week to stay ahead');else{const stepCount=Math.max(1,Math.ceil(gap/10));for(let i=1;i<=stepCount;i++) steps.push(`${Math.ceil(gap/stepCount)} marks: practice one focused topic for 30–45 minutes`);steps.push('After 2 sessions, test yourself on 5 quick questions')}return {subject:s.name,scored:s.scored,expected:s.expected,gap,steps}})
+      const focus = interests[0] || strengths[0] || (subjects[0] && subjects[0].name) || 'learn something small today'
+      const shortTerm = `Do one small project around ${focus} in 48 hours — 30 minutes practice + 1 tiny deliverable (a drawing, 3-line code, 1-minute audio).`;
+      const paths = suggestPaths(subjects, interests)
+      return {highRisk,totalGap,strengths,micro,shortTerm,paths}
+    }
+
+    function suggestPaths(subjects, interests){
+      const names = subjects.map(s=>s.name.toLowerCase()); const keys = interests.map(i=>i.toLowerCase()); const suggestions=[];
+      if(keys.includes('coding')||names.includes('computer')||names.includes('cs')) suggestions.push({title:'Coding basics',why:'High demand, lots of free resources',steps:['Start free interactive course (30 min/day)','Build one small project in 2 weeks']})
+      if(keys.includes('drawing')||keys.includes('art')||names.includes('art')) suggestions.push({title:'Art portfolio start',why:'Expressive and motivating',steps:['Draw daily for 15 minutes','Create 5 pieces in a month']})
+      if(keys.includes('football')||keys.includes('sports')) suggestions.push({title:'Local sports club',why:'Physical health boosts mood',steps:['Join team practice twice a week','Set small fitness goals']})
+      if(suggestions.length===0) suggestions.push({title:'Skill sampler',why:'Find what engages you',steps:['Try 3 different 30-min activities this week','Pick the one you enjoy most and do it again']})
+      return suggestions
+    }
+
+    function renderAnalysis(a){
+      const out=document.getElementById('analysis'); out.innerHTML=''
+      if(a.highRisk){const d=document.createElement('div');d.className='danger';d.innerHTML=`<strong>If you're thinking of harming yourself — please reach out now.</strong><div class='muted' style='margin-top:6px'>Contact local emergency services or a crisis helpline (see right). You are not alone.</div>`;out.appendChild(d)}
+      const card=document.createElement('div');card.className='ok';card.innerHTML=`<h4>Short-term plan</h4><div style='margin-top:6px'>${escapeHtml(a.shortTerm)}</div>`;const st=document.createElement('div');st.style.marginTop='10px';st.innerHTML=`<strong>Strengths:</strong> ${a.strengths.length?escapeHtml(a.strengths.join(', ')):'No obvious strengths yet — we will build them.'}`;card.appendChild(st);
+      const microList=document.createElement('div');microList.style.marginTop='10px';microList.innerHTML='<strong>Micro-goals per subject</strong>'
+      a.micro.forEach(m=>{const block=document.createElement('div');block.style.marginTop='8px';block.innerHTML=`<div style='font-weight:600'>${escapeHtml(m.subject)} — gap ${m.gap}</div><ul>${m.steps.map(s=>'<li>'+escapeHtml(s)+'</li>').join('')}</ul>`;microList.appendChild(block)})
+      card.appendChild(microList)
+      const pathsDiv=document.createElement('div');pathsDiv.style.marginTop='10px';pathsDiv.innerHTML='<strong>Skill paths you can try</strong>'
+      a.paths.forEach(p=>{const b=document.createElement('div');b.style.marginTop='8px';b.innerHTML=`<div style='font-weight:700'>${escapeHtml(p.title)}</div><div class='muted'>${escapeHtml(p.why)}</div><ul>${p.steps.map(x=>'<li>'+escapeHtml(x)+'</li>').join('')}</ul>`;pathsDiv.appendChild(b)})
+      card.appendChild(pathsDiv);out.appendChild(card)
+    }
+
+    function generateMotivations(){
+      const pool=['Small progress every day beats big leaps once in a blue moon.','Marks do not measure your worth—skills and habits do.','Failing a test is a moment; what you do next builds your story.','Ask for help early — teachers and friends can be your ladder.']
+      const container=document.getElementById('motivations');container.innerHTML=''
+      for(let i=0;i<3;i++){const p=document.createElement('div');p.style.marginTop='8px';p.className='muted';p.textContent=pool[Math.floor(Math.random()*pool.length)];container.appendChild(p)}
+    }
+
+    // Helplines (curated)
+    const helplines=[{title:'Tele-MANAS (India) — 14416 / 1800-891-4416',note:'24x7 national tele-mental health programme, multilingual'},{title:'KIRAN Helpline (India) — 1800-599-0019',note:'24x7 toll-free mental health support'},{title:'Vandrevala Foundation (India) — 9999 666 555',note:'Crisis counselling'},{title:'OneLife (India) — 78930 78930',note:'Suicide prevention support'},{title:'US: Dial or text 988',note:'US Suicide & Crisis Lifeline'},{title:'UK: Samaritans — 116 123',note:'Confidential support'}]
+    function renderHelplines(){const el=document.getElementById('helplinesList');el.innerHTML='';helplines.forEach(h=>{const row=document.createElement('div');row.style.marginTop='8px';row.innerHTML=`<div style='font-weight:700'>${escapeHtml(h.title)}</div><div class='muted'>${escapeHtml(h.note)}</div>`;el.appendChild(row)})}
+    renderHelplines(); generateMotivations()
+
+    // Emergency modal functions
+    function openEmergencyModal(){document.getElementById('emModal').style.display='flex'}
+    function closeEmergencyModal(){document.getElementById('emModal').style.display='none'}
+    function callHelpline(){
+      // On phones, attempt to open the default dialer with the most relevant helpline (India first)
+      const number = '18005990019' // KIRAN (India) example
+      window.location.href = 'tel:' + number
+    }
+    function openLiveChat(){
+      alert('Volunteer chat demo: in production you would connect to a moderated chat with trained volunteers.')
+    }
+
+    // PDF export using jsPDF
+    async function downloadPlanPDF(){
+      const subs=[];document.querySelectorAll('#subjectsContainer > div').forEach(div=>{const name=div.querySelector("[data-sub='name']").value.trim()||'Unnamed';const expected=div.querySelector("[data-sub='expected']").value||'';const scored=div.querySelector("[data-sub='scored']").value||'';subs.push({name,expected,scored})})
+      const interests = document.getElementById('interestsInput').value
+      const mood = document.getElementById('moodSelect').value
+      const analysis = generatePlan(subs, interests.split(',').map(s=>s.trim()).filter(Boolean), mood)
+      const { jsPDF } = window.jspdf
+      const doc = new jsPDF({unit:'pt', format:'a4'})
+      let y=40
+      doc.setFontSize(18);doc.text('PurposePulse — Your 48-hour plan',40,y); y+=28
+      doc.setFontSize(12); doc.text('Date: ' + new Date().toLocaleString(),40,y); y+=20
+      doc.setFontSize(13); doc.text('Short-term plan:',40,y); y+=18
+      doc.setFontSize(11); doc.text(analysis.shortTerm,40,y,{maxWidth:500}); y+=40
+      doc.setFontSize(13); doc.text('Micro-goals:',40,y); y+=18
+      analysis.micro.forEach(m=>{doc.setFontSize(12);doc.text(`${m.subject} — gap ${m.gap}`,40,y); y+=16; m.steps.forEach(s=>{doc.setFontSize(11); doc.text('- ' + s,60,y,{maxWidth:460}); y+=12}); y+=6})
+      doc.setFontSize(13); doc.text('Suggested paths:',40,y); y+=18
+      analysis.paths.forEach(p=>{doc.setFontSize(12);doc.text(p.title + ' — ' + p.why,40,y,{maxWidth:500}); y+=14; p.steps.forEach(s=>{doc.setFontSize(11);doc.text('- ' + s,60,y,{maxWidth:440}); y+=12}); y+=6})
+      doc.setFontSize(12); doc.text('Helplines (select based on your country):',40,y); y+=16
+      helplines.forEach(h=>{doc.setFontSize(10); doc.text(h.title + ' — ' + h.note,40,y,{maxWidth:500}); y+=12})
+      doc.save('purposepulse-plan.pdf')
+    }
+
+    // Share with adult via mailto (prefill)
+    function shareWithAdult(){
+      const subs=[];document.querySelectorAll('#subjectsContainer > div').forEach(div=>{const name=div.querySelector("[data-sub='name']").value.trim()||'Unnamed';const expected=div.querySelector("[data-sub='expected']").value||'';const scored=div.querySelector("[data-sub='scored']").value||'';subs.push(`${name}: expected ${expected}, scored ${scored}`)})
+      const interests=document.getElementById('interestsInput').value
+      const mood=document.getElementById('moodSelect').value
+      const analysis = generatePlan(subs.map(s=>{return {name:s.split(':')[0], expected:parseFloat(s.split('expected ')[1])||0, scored:parseFloat(s.split('scored ')[1])||0}}), interests.split(',').map(s=>s.trim()).filter(Boolean), mood)
+      const body = [`I want to share my short plan from PurposePulse (auto-generated):`, `Date: ${new Date().toLocaleString()}`, `Short-term plan: ${analysis.shortTerm}`, '', 'Micro-goals:'].concat(analysis.micro.map(m=>`${m.subject} — gap ${m.gap}\n  • ${m.steps.join('\n  • ')}`)).join('\n')
+      const subject = encodeURIComponent('PurposePulse plan — please help')
+      const mailto = `mailto:?subject=${subject}&body=${encodeURIComponent(body)}`
+      window.location.href = mailto
+    }
+
+    // Google Apps Script connector (example) - developer instructions included below
+
+    function resetDemo(){ localStorage.clear(); location.reload() }
+
+  </script>
+
+  <!--
+    Google Apps Script (optional, for schools who opt-in):
+    1) Create a Google Sheet and open Extensions → Apps Script. Paste this (server-side) script and deploy as Web App (execute as "Me", allow anonymous POST if needed with caution):
+
+    // Apps Script example (server-side) - DO NOT paste into client.
+    function doPost(e){
+      const sheet = SpreadsheetApp.openById('YOUR_SHEET_ID').getSheetByName('Responses')
+      const data = JSON.parse(e.postData.contents)
+      sheet.appendRow([new Date(), data.studentName||'', JSON.stringify(data.subjects), data.interests||'', data.mood||''])
+      return ContentService.createTextOutput(JSON.stringify({ok:true}))
+    }
+
+    2) Client-side (browser) can POST JSON to the Web App URL with fetch(). Always enforce consent and moderation.
+
+    Ethics & deployment notes:
+    - This single-file app is a prototype engagement & motivational tool. It is NOT a replacement for professional mental health care.
+    - For production, partner with licensed mental-health organisations, schools, and moderators. Implement consent, data governance, and escalation protocols.
+    - Verify helpline numbers periodically and display local country-specific resources.
+
+    If you want any specific text for the testimonial or the exact phrasing of your personal story added (anonymous), tell me the lines and I will insert them now.
+  -->
+</body>
+</html>
